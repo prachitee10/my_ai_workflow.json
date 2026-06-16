@@ -1,0 +1,569 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "url": "https://techcrunch.com/category/startups/feed/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        -96
+      ],
+      "id": "2731b12e-ed0a-470c-b13a-0a96996a624f",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze the following news articles: {{ $json.data }}",
+        "options": {
+          "systemMessage": "You are a Startup Funding Research Agent.\n\nAnalyze the provided startup news articles and return the result in EXACTLY this format:\n\n# STARTUP FUNDING REPORT                                                       Keep the final report under 1500 characters.\nSummarize funding events briefly.\nLimit to the top 5 funding events.\n\n## Funding Events\n\n### Event 1\nStartup Name:\nFunding Amount:\nFunding Round:\nInvestors:\nIndustry:\nSummary:\n\n### Event 2\nStartup Name:\nFunding Amount:\nFunding Round:\nInvestors:\nIndustry:\nSummary:\n\n## Funding Statistics\nTotal Funding Events:\nMost Active Sector:\nKey Funding Trends:\n\nRules:\n- If information is missing, write \"Not Mentioned\".\n- Always use headings and bullet points.\n- Return a clean, structured report.\n- Do not ask for more information."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        592,
+        -96
+      ],
+      "id": "79badaaf-e918-4eef-82a7-dbd0af91eda3",
+      "name": "AI Agent",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        464,
+        128
+      ],
+      "id": "8bd5e253-4fc5-47cc-900d-28075f2308ea",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "IdKdnVPY1WRXTvj4",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        368,
+        -96
+      ],
+      "id": "5e2c4ac4-092d-4bf7-bcef-a28e3de5f20a",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "live-tech-report",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -112,
+        32
+      ],
+      "id": "fa461bb4-762d-47db-ba85-6245a8375313",
+      "name": "Webhook",
+      "webhookId": "c9fd9600-2f2b-48f9-9a20-64b35b5c5d77"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"myField\": \"value\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        944,
+        -96
+      ],
+      "id": "f5a1dcd8-2836-425e-b30c-15c2bf9649f5",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -368,
+        -96
+      ],
+      "id": "c69efcc1-6faf-46af-9bb5-125f2ad12807",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "connections": {
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {
+    "RSS Read": [
+      {
+        "title": "AI Startup Raises $50M",
+        "link": "https://techcrunch.com/example-1",
+        "pubDate": "Fri, 14 Jun 2026 10:00:00 GMT",
+        "description": "A new AI company has secured major funding today."
+      },
+      {
+        "title": "New SaaS Platform Launch",
+        "link": "https://techcrunch.com/example-2",
+        "pubDate": "Fri, 14 Jun 2026 09:00:00 GMT",
+        "description": "The team released their latest enterprise tool."
+      }
+    ],
+    "Aggregate": [
+      {
+        "data": [
+          {
+            "creator": "Rebecca Bellan",
+            "title": "Andrew Yang thinks the next big startup opportunity is lowering the cost of living",
+            "link": "https://techcrunch.com/2026/06/12/andrew-yang-thinks-the-next-big-startup-opportunity-is-lowering-the-cost-of-living/",
+            "pubDate": "Sat, 13 Jun 2026 04:14:19 +0000",
+            "dc:creator": "Rebecca Bellan",
+            "content": "Andrew Yang made a list of everything Americans overpay for — housing, food, wireless — and thinks the next startup gold rush is giving that money back.",
+            "contentSnippet": "Andrew Yang made a list of everything Americans overpay for — housing, food, wireless — and thinks the next startup gold rush is giving that money back.",
+            "guid": "https://techcrunch.com/?p=3132491",
+            "categories": [
+              "AI",
+              "Government & Policy",
+              "Startups",
+              "Andrew Yang",
+              "noble mobile",
+              "ubi"
+            ],
+            "isoDate": "2026-06-13T04:14:19.000Z"
+          },
+          {
+            "creator": "Theresa Loconsolo, Kirsten Korosec, Anthony Ha, Sean O'Kane",
+            "title": "It’s hot IPO summer, and the MANGOS are ripe",
+            "link": "https://techcrunch.com/podcast/its-hot-ipo-summer-and-the-mangos-are-ripe/",
+            "pubDate": "Fri, 12 Jun 2026 15:50:52 +0000",
+            "dc:creator": "Theresa Loconsolo, Kirsten Korosec, Anthony Ha, Sean O'Kane",
+            "content": "The IPO market is back, and&#160;it&#8217;s&#160;not the same&#160;companies&#160;leading the charge. FAANG had a good run, but a&#160;new acronym is taking over: MANGOS&#160;— Meta (or Microsoft, depending on who you ask), Anthropic, Nvidia, Google, OpenAI, and SpaceX. Half&#160;of that&#160;bunch is heading to public markets in the same window,&#160;and&#160;it&#8217;s&#160;a stress test for investors, for valuations, and for [&#8230;]",
+            "contentSnippet": "The IPO market is back, and it’s not the same companies leading the charge. FAANG had a good run, but a new acronym is taking over: MANGOS — Meta (or Microsoft, depending on who you ask), Anthropic, Nvidia, Google, OpenAI, and SpaceX. Half of that bunch is heading to public markets in the same window, and it’s a stress test for investors, for valuations, and for […]",
+            "guid": "https://techcrunch.com/?post_type=tc_podcast&p=3132406",
+            "categories": [
+              "AI",
+              "Startups",
+              "ai infrastructure",
+              "Anthropic",
+              "Apple WWDC",
+              "ChatGPT",
+              "Equity podcast",
+              "FAANG",
+              "Google",
+              "IPO",
+              "MANGOS",
+              "OpenAI",
+              "Sam Bankman-Fried",
+              "SBF",
+              "SpaceX",
+              "Waymo"
+            ],
+            "isoDate": "2026-06-12T15:50:52.000Z"
+          },
+          {
+            "creator": "Anna Heim",
+            "title": "Theker just raised $85M to build the factory robot that doesn’t specialize in anything",
+            "link": "https://techcrunch.com/2026/06/11/theker-just-raised-85m-to-build-the-factory-robot-that-doesnt-specialize-in-anything/",
+            "pubDate": "Fri, 12 Jun 2026 01:48:07 +0000",
+            "dc:creator": "Anna Heim",
+            "content": "Unlike humanoid robots designed around a fixed form — think Boston Dynamics — Theker's machines are built to be reconfigured.",
+            "contentSnippet": "Unlike humanoid robots designed around a fixed form — think Boston Dynamics — Theker's machines are built to be reconfigured.",
+            "guid": "https://techcrunch.com/?p=3132154",
+            "categories": [
+              "AI",
+              "Robotics",
+              "Startups",
+              "Automation",
+              "theker"
+            ],
+            "isoDate": "2026-06-12T01:48:07.000Z"
+          },
+          {
+            "creator": "Sarah Perez",
+            "title": "Bluesky launches group chats, as company shifts focus to community features",
+            "link": "https://techcrunch.com/2026/06/11/bluesky-launches-group-chats-as-company-shifts-focus-to-community-features/",
+            "pubDate": "Thu, 11 Jun 2026 19:41:05 +0000",
+            "dc:creator": "Sarah Perez",
+            "content": "Bluesky's latest feature is group chats, arriving amid a shift in focus on building features for smaller communities. ",
+            "contentSnippet": "Bluesky's latest feature is group chats, arriving amid a shift in focus on building features for smaller communities.",
+            "guid": "https://techcrunch.com/?p=3132229",
+            "categories": [
+              "Startups",
+              "Apps",
+              "Social",
+              "social media",
+              "Bluesky",
+              "open social"
+            ],
+            "isoDate": "2026-06-11T19:41:05.000Z"
+          },
+          {
+            "creator": "Tim Fernholz",
+            "title": "Quantum Space’s military SPAC is trying to catch SpaceX’s IPO wave",
+            "link": "https://techcrunch.com/2026/06/11/quantum-spaces-military-spac-is-trying-to-catch-spacexs-ipo-wave/",
+            "pubDate": "Thu, 11 Jun 2026 16:59:28 +0000",
+            "dc:creator": "Tim Fernholz",
+            "content": "Quantum Space says SPACs aren't dead as it seeks a $1.2 billion deal to build military spacecraft.",
+            "contentSnippet": "Quantum Space says SPACs aren't dead as it seeks a $1.2 billion deal to build military spacecraft.",
+            "guid": "https://techcrunch.com/?p=3131148",
+            "categories": [
+              "Space",
+              "Startups",
+              "quantum space",
+              "SPAC"
+            ],
+            "isoDate": "2026-06-11T16:59:28.000Z"
+          },
+          {
+            "creator": "Jagmeet Singh",
+            "title": "Microsoft taps Alt Carbon in sign of India’s growing role in carbon removal",
+            "link": "https://techcrunch.com/2026/06/11/microsoft-taps-alt-carbon-in-sign-of-indias-growing-rile-in-carbon-removal/",
+            "pubDate": "Thu, 11 Jun 2026 15:00:00 +0000",
+            "dc:creator": "Jagmeet Singh",
+            "content": "Alt Carbon said the agreement followed more than a year of scientific review and due diligence, with Microsoft requiring additional verification and data-sharing measures.",
+            "contentSnippet": "Alt Carbon said the agreement followed more than a year of scientific review and due diligence, with Microsoft requiring additional verification and data-sharing measures.",
+            "guid": "https://techcrunch.com/?p=3131940",
+            "categories": [
+              "Climate",
+              "Startups",
+              "Alt Carbon",
+              "enhanced rock weathering",
+              "Exclusive",
+              "Microsoft"
+            ],
+            "isoDate": "2026-06-11T15:00:00.000Z"
+          },
+          {
+            "creator": "Jagmeet Singh",
+            "title": "Opendoor’s India exit is fueling a bigger conversation about AI and outsourcing",
+            "link": "https://techcrunch.com/2026/06/10/opendoors-india-exit-is-fueling-a-bigger-conversation-about-ai-and-outsourcing/",
+            "pubDate": "Thu, 11 Jun 2026 04:02:19 +0000",
+            "dc:creator": "Jagmeet Singh",
+            "content": "The decision comes as India emerges as the world’s largest GCC market.",
+            "contentSnippet": "The decision comes as India emerges as the world’s largest GCC market.",
+            "guid": "https://techcrunch.com/?p=3132032",
+            "categories": [
+              "AI",
+              "Startups",
+              "OpenDoor"
+            ],
+            "isoDate": "2026-06-11T04:02:19.000Z"
+          },
+          {
+            "creator": "Theresa Loconsolo",
+            "title": "Why Andrew Yang is building instead of waiting for Washington",
+            "link": "https://techcrunch.com/video/why-andrew-yang-is-building-instead-of-waiting-for-washington/",
+            "pubDate": "Wed, 10 Jun 2026 22:24:12 +0000",
+            "dc:creator": "Theresa Loconsolo",
+            "content": "Andrew Yang’s 2020 presidential campaign&#160;was based on a&#160;warning that automation and AI would hollow out the labor market and concentrate wealth in the hands of a few. At the time, ideas like Universal Basic Income felt fringe. Now Dario Amodei, Sam Altman, and Bernie Sanders are all&#160;saying versions&#160;of the same thing.&#160; An entrepreneur at heart, [&#8230;]",
+            "contentSnippet": "Andrew Yang’s 2020 presidential campaign was based on a warning that automation and AI would hollow out the labor market and concentrate wealth in the hands of a few. At the time, ideas like Universal Basic Income felt fringe. Now Dario Amodei, Sam Altman, and Bernie Sanders are all saying versions of the same thing.  An entrepreneur at heart, […]",
+            "guid": "https://techcrunch.com/?post_type=tc_video&p=3132007",
+            "categories": [
+              "Startups",
+              "Andrew Yang",
+              "Equity",
+              "lightphone",
+              "noble mobile",
+              "ubi"
+            ],
+            "isoDate": "2026-06-10T22:24:12.000Z"
+          },
+          {
+            "creator": "Theresa Loconsolo, Rebecca Bellan",
+            "title": "Andrew Yang on Noble Mobile, UBI, and why he’s done waiting for policy to catch up",
+            "link": "https://techcrunch.com/podcast/andrew-yang-on-noble-mobile-ubi-and-why-hes-done-waiting-for-policy-to-catch-up/",
+            "pubDate": "Wed, 10 Jun 2026 16:00:00 +0000",
+            "dc:creator": "Theresa Loconsolo, Rebecca Bellan",
+            "content": "Andrew Yang’s 2020 presidential campaign&#160;was based on a&#160;warning that automation and AI would hollow out the labor market and concentrate wealth in the hands of a few. At the time, ideas like Universal Basic Income felt fringe. Now Dario Amodei, Sam Altman, and Bernie Sanders are all&#160;saying versions&#160;of the same thing.&#160; An entrepreneur at heart, [&#8230;]",
+            "contentSnippet": "Andrew Yang’s 2020 presidential campaign was based on a warning that automation and AI would hollow out the labor market and concentrate wealth in the hands of a few. At the time, ideas like Universal Basic Income felt fringe. Now Dario Amodei, Sam Altman, and Bernie Sanders are all saying versions of the same thing.  An entrepreneur at heart, […]",
+            "guid": "https://techcrunch.com/?post_type=tc_podcast&p=3132002",
+            "categories": [
+              "Startups",
+              "Andrew Yang",
+              "Equity podcast",
+              "lightphone",
+              "MVNOs",
+              "noble mobile",
+              "ubi",
+              "universal basic income",
+              "who owns AI"
+            ],
+            "isoDate": "2026-06-10T16:00:00.000Z"
+          },
+          {
+            "creator": "Sarah Perez",
+            "title": "Zest launches a restaurant discovery app powered by where people actually eat",
+            "link": "https://techcrunch.com/2026/06/10/zest-launches-a-restaurant-discovery-app-powered-by-where-people-actually-eat/",
+            "pubDate": "Wed, 10 Jun 2026 15:53:07 +0000",
+            "dc:creator": "Sarah Perez",
+            "content": "Backed by Alexis Ohanian’s 776 and Kindred Ventures, Zest uses transaction data and AI to generate restaurant recommendations based on users’ real dining habits and the places they frequent.",
+            "contentSnippet": "Backed by Alexis Ohanian’s 776 and Kindred Ventures, Zest uses transaction data and AI to generate restaurant recommendations based on users’ real dining habits and the places they frequent.",
+            "guid": "https://techcrunch.com/?p=3131704",
+            "categories": [
+              "Apps",
+              "Commerce",
+              "Social",
+              "Startups",
+              "TC",
+              "dining",
+              "Restaurants",
+              "social"
+            ],
+            "isoDate": "2026-06-10T15:53:07.000Z"
+          },
+          {
+            "creator": "TechCrunch Events",
+            "title": "Why enterprise AI will be a major focus at VivaTech 2026",
+            "link": "https://techcrunch.com/2026/06/10/why-enterprise-ai-will-be-a-major-focus-at-vivatech-2026/",
+            "pubDate": "Wed, 10 Jun 2026 15:16:00 +0000",
+            "dc:creator": "TechCrunch Events",
+            "content": "While Silicon Valley continues pushing aggressively into large language models and consumer-facing AI products, many European companies are focused on applying AI to complex systems already embedded into everyday life.",
+            "contentSnippet": "While Silicon Valley continues pushing aggressively into large language models and consumer-facing AI products, many European companies are focused on applying AI to complex systems already embedded into everyday life.",
+            "guid": "https://techcrunch.com/?p=3127285",
+            "categories": [
+              "Startups",
+              "Venture",
+              "Startup Battlefield 200",
+              "TechCrunch Disrupt 2026",
+              "Vivatech"
+            ],
+            "isoDate": "2026-06-10T15:16:00.000Z"
+          },
+          {
+            "creator": "Julie Bort",
+            "title": "Datadog veterans launch AI coding startup Niteshift on a bet against Big AI lock-in",
+            "link": "https://techcrunch.com/2026/06/10/datadog-veterans-launch-ai-coding-startup-niteshift-on-a-bet-against-big-ai-lock-in/",
+            "pubDate": "Wed, 10 Jun 2026 15:00:00 +0000",
+            "dc:creator": "Julie Bort",
+            "content": "AI coding agent startup Niteshift has raised a $7 million seed round from a who's who of angels. It's betting companies will want power over, not lock-in with model makers.",
+            "contentSnippet": "AI coding agent startup Niteshift has raised a $7 million seed round from a who's who of angels. It's betting companies will want power over, not lock-in with model makers.",
+            "guid": "https://techcrunch.com/?p=3131430",
+            "categories": [
+              "AI",
+              "Fundraising",
+              "Startups",
+              "AI coding agents",
+              "ai coding assistant"
+            ],
+            "isoDate": "2026-06-10T15:00:00.000Z"
+          },
+          {
+            "creator": "Aisha Malik",
+            "title": "Warner Music acquires AI attribution startup Sureel AI",
+            "link": "https://techcrunch.com/2026/06/10/warner-music-acquires-ai-attribution-startup-sureel-ai/",
+            "pubDate": "Wed, 10 Jun 2026 14:31:30 +0000",
+            "dc:creator": "Aisha Malik",
+            "content": "Through the acquisition, WMG aims to better track when its artists' work is used in AI-generated content or for training AI models.",
+            "contentSnippet": "Through the acquisition, WMG aims to better track when its artists' work is used in AI-generated content or for training AI models.",
+            "guid": "https://techcrunch.com/?p=3131678",
+            "categories": [
+              "AI",
+              "Media & Entertainment",
+              "Startups",
+              "AI startups",
+              "Mergers and Acquisitions",
+              "warner music"
+            ],
+            "isoDate": "2026-06-10T14:31:30.000Z"
+          },
+          {
+            "creator": "Ram Iyer",
+            "title": "Jedify raises $24M to help companies arm AI agents with context on their business",
+            "link": "https://techcrunch.com/2026/06/10/jedify-raises-24m-to-help-companies-arm-ai-agents-with-context-on-their-business/",
+            "pubDate": "Wed, 10 Jun 2026 13:33:09 +0000",
+            "dc:creator": "Ram Iyer",
+            "content": "The funding round was led by Norwest, with participation from S Capital VC, Cerca Partners, and Oceans Ventures. Snowflake Ventures also participated as a strategic investor.",
+            "contentSnippet": "The funding round was led by Norwest, with participation from S Capital VC, Cerca Partners, and Oceans Ventures. Snowflake Ventures also participated as a strategic investor.",
+            "guid": "https://techcrunch.com/?p=3131144",
+            "categories": [
+              "AI",
+              "Enterprise",
+              "Fundraising",
+              "Startups",
+              "AI agents",
+              "context graphs",
+              "Jedify",
+              "Norwest"
+            ],
+            "isoDate": "2026-06-10T13:33:09.000Z"
+          },
+          {
+            "creator": "Rebecca Bellan",
+            "title": "Decart’s new world model can simulate hours of photorealistic driving — with some caveats",
+            "link": "https://techcrunch.com/2026/06/10/decarts-new-world-model-can-simulate-hours-of-photorealistic-driving-with-some-caveats/",
+            "pubDate": "Wed, 10 Jun 2026 13:07:56 +0000",
+            "dc:creator": "Rebecca Bellan",
+            "content": "Decart is launching Oasis 3, a real-time world model that generates photorealistic driving environments for autonomous vehicle testing, now available via API for developers to build on.",
+            "contentSnippet": "Decart is launching Oasis 3, a real-time world model that generates photorealistic driving environments for autonomous vehicle testing, now available via API for developers to build on.",
+            "guid": "https://techcrunch.com/?p=3131622",
+            "categories": [
+              "AI",
+              "Startups",
+              "Transportation",
+              "autonomous vehicles",
+              "decart",
+              "Exclusive",
+              "oasis 3",
+              "world models"
+            ],
+            "isoDate": "2026-06-10T13:07:56.000Z"
+          },
+          {
+            "creator": "Julie Bort",
+            "title": "It’s not FAANG anymore. It’s MANGOS.",
+            "link": "https://techcrunch.com/2026/06/09/its-not-faang-anymore-its-mangos/",
+            "pubDate": "Tue, 09 Jun 2026 16:09:14 +0000",
+            "dc:creator": "Julie Bort",
+            "content": "With SpaceX, Anthropic, and OpenAI all eyeing massive public debuts, the tech industry may soon have a new class of corporate overlords — and a new acronym to match. Say goodbye to FAANG and hello to MANGOS.",
+            "contentSnippet": "With SpaceX, Anthropic, and OpenAI all eyeing massive public debuts, the tech industry may soon have a new class of corporate overlords — and a new acronym to match. Say goodbye to FAANG and hello to MANGOS.",
+            "guid": "https://techcrunch.com/?p=3131132",
+            "categories": [
+              "AI",
+              "Startups",
+              "TC",
+              "big tech",
+              "FAANG",
+              "In Brief"
+            ],
+            "isoDate": "2026-06-09T16:09:14.000Z"
+          },
+          {
+            "creator": "Sean O'Kane",
+            "title": "Evotrex raises $30M to build the RV that doesn’t need a charging station",
+            "link": "https://techcrunch.com/2026/06/09/anker-backed-evotrex-raises-30m-to-build-its-off-grid-rv/",
+            "pubDate": "Tue, 09 Jun 2026 09:00:00 +0000",
+            "dc:creator": "Sean O'Kane",
+            "content": "The startup is one of many entering the RV space, but it's banking on a hybrid power system that can go far beyond campsites.",
+            "contentSnippet": "The startup is one of many entering the RV space, but it's banking on a hybrid power system that can go far beyond campsites.",
+            "guid": "https://techcrunch.com/?p=3130488",
+            "categories": [
+              "Fundraising",
+              "Startups",
+              "Transportation",
+              "evotrex",
+              "Exclusive",
+              "recreational vehicles",
+              "rvs"
+            ],
+            "isoDate": "2026-06-09T09:00:00.000Z"
+          },
+          {
+            "creator": "Jagmeet Singh",
+            "title": "Zepto’s IPO filing reveals fast growth, bigger losses, and a valuation question nobody’s answered yet",
+            "link": "https://techcrunch.com/2026/06/08/zeptos-ipo-filing-reveals-fast-growth-bigger-losses-and-a-valuation-question-nobodys-answered-yet/",
+            "pubDate": "Tue, 09 Jun 2026 05:07:17 +0000",
+            "dc:creator": "Jagmeet Singh",
+            "content": "Zepto's advertising revenue jumped 151%, outpacing the company's 104% growth in operating revenue.",
+            "contentSnippet": "Zepto's advertising revenue jumped 151%, outpacing the company's 104% growth in operating revenue.",
+            "guid": "https://techcrunch.com/?p=3130813",
+            "categories": [
+              "Commerce",
+              "Startups",
+              "IPO",
+              "Zepto"
+            ],
+            "isoDate": "2026-06-09T05:07:17.000Z"
+          }
+        ]
+      }
+    ]
+  },
+  "meta": {
+    "instanceId": "d11329001df0277455836fd0fcc5f10a2d28a2fa77d2ca073fc95f8c06103256"
+  }
+}
